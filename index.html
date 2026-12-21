@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<title>Tartu Trip · 24–26 Dec</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#1d2320; --muted:#6b736f; --line:#e6e2da;
+    --brand:#0f3d2e; --brand-ink:#ffffff; --accent:#c8102e; --soft:#eef5f1; --gold:#b8860b;
+    --now:#fff6d6; --now-line:#e0b400;
+    --fA:#2f7d5b; --fB:#b0413e; --fC:#3a6ea5; --fD:#8a5a9e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1412; --card:#18201c; --ink:#e9eeeb; --muted:#9aa5a0; --line:#2a332e;
+      --brand:#1e5c46; --brand-ink:#ffffff; --accent:#ff5a6e; --soft:#1d2a24; --gold:#e0b44a;
+      --now:#2e2a14; --now-line:#c9a227;
+      --fA:#5cc597; --fB:#ee7a76; --fC:#7fb0e6; --fD:#c39ad6;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+    -webkit-text-size-adjust:100%}
+  header{background:var(--brand);color:var(--brand-ink);padding:18px 16px 14px;
+    padding-top:calc(18px + env(safe-area-inset-top))}
+  header h1{margin:0;font-size:22px;letter-spacing:.2px}
+  header p{margin:4px 0 0;opacity:.85;font-size:14px}
+  .count{margin-top:10px;display:inline-block;background:rgba(255,255,255,.14);
+    padding:4px 10px;border-radius:999px;font-size:13px}
+  main{max-width:640px;margin:0 auto;padding:14px 16px 96px}
+  section[data-tab]{display:none}
+  section[data-tab].on{display:block}
+  h2{font-size:18px;margin:18px 0 10px}
+  .seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:4px;margin-bottom:12px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink);padding:9px 6px;
+    border-radius:9px;font:inherit;font-size:14px;font-weight:600}
+  .seg button.on{background:var(--brand);color:var(--brand-ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin-bottom:10px}
+  .tl{list-style:none;margin:0;padding:0}
+  .tl li{display:flex;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .tl li:last-child{border-bottom:0}
+  .tl li.now{background:var(--now);border-left:4px solid var(--now-line);padding-left:8px;border-radius:8px}
+  .tm{flex:0 0 92px;font-size:13px;font-weight:700;color:var(--brand)}
+  @media (prefers-color-scheme: dark){.tm{color:var(--fA)}}
+  .what{flex:1}
+  .what small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;
+    color:#fff;margin-left:4px;vertical-align:1px}
+  .A{background:var(--fA)} .B{background:var(--fB)} .C{background:var(--fC)} .D{background:var(--fD)}
+  .opt{display:none} .opt.on{display:inline}
+  .hint{font-size:13px;color:var(--muted);margin:4px 2px 12px}
+  .meal{display:flex;gap:10px;align-items:flex-start}
+  .meal .dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:0 0 10px}
+  .meal b{display:block}
+  .meal span{color:var(--muted);font-size:14px}
+  .note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+  .chk{list-style:none;margin:0;padding:0}
+  .chk li{border-bottom:1px solid var(--line)}
+  .chk li:last-child{border-bottom:0}
+  .chk label{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;cursor:pointer}
+  .chk input{width:20px;height:20px;margin-top:1px;accent-color:var(--brand);flex:0 0 20px}
+  .chk input:checked + span{text-decoration:line-through;color:var(--muted)}
+  .place{display:flex;justify-content:space-between;gap:10px;align-items:center;
+    padding:10px 0;border-bottom:1px solid var(--line)}
+  .place:last-child{border-bottom:0}
+  .place small{display:block;color:var(--muted);font-size:13px}
+  .btn{flex:0 0 auto;text-decoration:none;background:var(--brand);color:var(--brand-ink);
+    font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px}
+  .game h3{margin:0 0 6px;font-size:16px}
+  .game ol{margin:0;padding-left:20px}
+  .game li{margin:4px 0}
+  .game li small{color:var(--muted)}
+  nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+    display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;
+    font-weight:600;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.on{color:var(--accent)}
+  .progress{font-size:13px;color:var(--muted);margin:-4px 0 8px}
+  .reset{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;
+    font-size:13px;padding:6px 12px;border-radius:999px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Tartu Christmas Trip</h1>
+  <p>24–26 Dec · 4 families · 8 grown-ups, 4 kids, 3 babies</p>
+  <span class="count" id="countdown"></span>
+</header>
+
+<main>
+  <!-- PLAN -->
+  <section data-tab="plan" class="on">
+    <div class="seg" id="daySeg">
+      <button data-day="thu" class="on">Thu 24</button>
+      <button data-day="fri">Fri 25</button>
+      <button data-day="sat">Sat 26</button>
+    </div>
+
+    <div data-day-panel="thu">
+      <div class="card"><ul class="tl" data-date="2026-12-24">
+        <li data-s="9:30" data-e="10:30"><div class="tm">9:30–10:30 AM</div><div class="what">Brunch at home</div></li>
+        <li data-s="10:30" data-e="11:00"><div class="tm">10:30–11:00 AM</div><div class="what">Fuel up if needed</div></li>
+        <li data-s="11:00" data-e="12:15"><div class="tm">11:00 AM–12:15 PM</div><div class="what">Drive to Adavere</div></li>
+        <li data-s="12:15" data-e="13:00"><div class="tm">12:15–1:00 PM</div><div class="what">Coffee &amp; toilet break at Circle K Adavere<small>On route 2, at the Põltsamaa turn-off</small></div></li>
+        <li data-s="13:00" data-e="14:00"><div class="tm">1:00–2:00 PM</div><div class="what">Drive on to Tartu</div></li>
+        <li data-s="14:00" data-e="16:30"><div class="tm">2:00–4:30 PM</div><div class="what">Check in, late lunch, rest <span class="tag A">Forhad &amp; Imona</span></div></li>
+        <li data-s="16:30" data-e="18:00"><div class="tm">4:30–6:00 PM</div><div class="what">Christmas market + old town walk<small>Town Hall Square → University main building → Toome Hill bridges → cathedral ruins → Old Observatory</small></div></li>
+        <li data-s="18:30" data-e="19:30"><div class="tm">6:30–7:30 PM</div><div class="what">Dinner: beef tehari &amp; butter chicken <span class="tag B">Momin &amp; Bushra</span></div></li>
+        <li data-s="19:30" data-e="21:00"><div class="tm">7:30–9:00 PM</div><div class="what">🎲 Game night, then kids to bed<small>See the Games tab</small></div></li>
+      </ul></div>
+    </div>
+
+    <div data-day-panel="fri" hidden>
+      <div class="seg" id="abSeg">
+        <button data-ab="A" class="on">Plan A: AHHAA first</button>
+        <button data-ab="B">Plan B: Market first</button>
+      </div>
+      <p class="hint">We pick A or B on the morning, depending on weather and energy.</p>
+      <div class="card"><ul class="tl" data-date="2026-12-25">
+        <li data-s="8:00" data-e="9:45"><div class="tm">8:00–9:45 AM</div><div class="what">Breakfast</div></li>
+        <li data-s="10:00" data-e="12:30"><div class="tm">10:00 AM–12:30 PM</div><div class="what"><span class="opt on" data-opt="A">🔬 AHHAA Science Centre<small>Opens 10:00. Baby area for 0–2s, feeding room</small></span><span class="opt" data-opt="B">✨ Christmas market on Town Hall Square<small>Carousels, play pavilion, ice rink</small></span></div></li>
+        <li data-s="12:45" data-e="13:30"><div class="tm">12:45–1:30 PM</div><div class="what">Cooking <span class="tag C">Masud &amp; Shaila</span></div></li>
+        <li data-s="13:30" data-e="14:30"><div class="tm">1:30–2:30 PM</div><div class="what">Lunch</div></li>
+        <li data-s="14:30" data-e="16:00"><div class="tm">2:30–4:00 PM</div><div class="what">Rest &amp; naps 😴</div></li>
+        <li data-s="16:00" data-e="19:30"><div class="tm">4:00–7:30 PM</div><div class="what"><span class="opt on" data-opt="A">✨ Christmas market or skating</span><span class="opt" data-opt="B">🔬 AHHAA Science Centre<small>Open till 8 PM</small></span></div></li>
+        <li data-s="19:30" data-e="20:30"><div class="tm">7:30–8:30 PM</div><div class="what">Cooking <span class="tag D">Rony &amp; Juthi</span></div></li>
+        <li data-s="20:30" data-e="21:30"><div class="tm">8:30–9:30 PM</div><div class="what">Dinner</div></li>
+        <li data-s="21:30" data-e="23:59"><div class="tm">9:30 PM →</div><div class="what">🎬 Kids to bed, movie night for grown-ups<small>Forhad's projector. Snacks and cha!</small></div></li>
+      </ul></div>
+    </div>
+
+    <div data-day-panel="sat" hidden>
+      <div class="card"><ul class="tl" data-date="2026-12-26">
+        <li data-s="8:00" data-e="9:00"><div class="tm">8:00–9:00 AM</div><div class="what">Breakfast</div></li>
+        <li data-s="9:00" data-e="11:00"><div class="tm">9:00–11:00 AM</div><div class="what">Pack up &amp; clean at an easy pace</div></li>
+        <li data-s="11:00" data-e="11:15"><div class="tm">11:00 AM</div><div class="what">Check out</div></li>
+        <li data-s="11:15" data-e="12:00"><div class="tm">11:15 AM–12:00 PM</div><div class="what">🙃 Upside-down House<small>Roosi 86. It's tilted, so hold the little ones' hands!</small></div></li>
+        <li data-s="12:15" data-e="13:15"><div class="tm">12:15–1:15 PM</div><div class="what">Halal lunch out<small>Monk, Tartu Flame, Has Kebab or MEZE Kvartal. Book for 15 + high chairs</small></div></li>
+        <li data-s="13:30" data-e="14:45"><div class="tm">1:30–2:45 PM</div><div class="what">⛸️ Lõunakeskus mall<small>Open 10 AM–6 PM</small></div></li>
+        <li data-s="14:45" data-e="17:15"><div class="tm">2:45–5:15 PM</div><div class="what">Drive home<small>Quick stop at Adavere on the way</small></div></li>
+      </ul></div>
+    </div>
+
+    <div class="note">☔ Bad weather? Swap outdoor bits for AHHAA, the Toy Museum or Lõunakeskus.</div>
+  </section>
+
+  <!-- FOOD -->
+  <section data-tab="food">
+    <h2>🍛 Food menu</h2>
+    <div class="card"><div class="meal"><i class="dot A"></i><div><b>Thu lunch · Forhad &amp; Imona</b><span>Rice, dal, alu bhorta, fish curry</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot B"></i><div><b>Thu dinner · Momin &amp; Bushra</b><span>Beef tehari, butter chicken, salad</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot C"></i><div><b>Fri lunch · Masud &amp; Shaila</b><span>Khichuri, beef bhuna, egg curry, begun bhaja</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot D"></i><div><b>Fri dinner · Rony &amp; Juthi</b><span>Rice, mild chicken curry, veg, dal, fish fry, shemai</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot" style="background:var(--gold)"></i><div><b>Fri &amp; Sat breakfast · Shared basket</b><span>Bread or tortillas, eggs, butter, jam, bananas, tea, coffee</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot" style="background:var(--muted)"></i><div><b>Sat lunch · Halal restaurant</b><span>See the Info tab for places</span></div></div></div>
+    <div class="note">💰 <b>All food costs</b> (every meal, not just breakfast) are split equally between the 4 families, no matter who cooks.</div>
+    <div class="note">🧊 Cook at home the day before, bring it chilled in cooler bags. Part of Friday's cooking happens at the Airbnb. About 10 adult portions per meal; keep one dish mild for kids. Each family brings its own baby food.</div>
+  </section>
+
+  <!-- GAMES -->
+  <section data-tab="games">
+    <h2>🎲 Game night · Thu 7:30–9:00 PM</h2>
+    <div class="card game"><h3>👧 Kids · ~30 min</h3><ol>
+      <li>Cup pyramid <small>— 10 cups each, fastest neat pyramid wins</small></li>
+      <li>Freeze dance <small>— freeze when the music stops</small></li>
+      <li>Spoon-and-ball walk <small>— don't drop the ball</small></li>
+      <li>Balloon grab <small>— most balloons in 1 minute</small></li>
+    </ol></div>
+    <div class="card game"><h3>💑 Couples · ~25 min</h3><ol>
+      <li>Headphone lip-reading <small>— guess 5 words</small></li>
+      <li>Garland making <small>— then put it on your partner</small></li>
+      <li>Balloon between foreheads <small>— walk without hands</small></li>
+    </ol></div>
+    <div class="card game"><h3>⚔️ Men vs women · ~30 min</h3><ol>
+      <li>Chinese whispers</li>
+      <li>Gaaner koli <small>— 10 seconds to continue</small></li>
+      <li>Pass the pillow <small>— holder does a funny task</small></li>
+      <li>Memory game <small>— 15 words, 30 seconds</small></li>
+    </ol></div>
+    <div class="note">🎁 Prizes: 8 for kids (e.g. matching T-shirts), 2 for the winning couple, 5 for the winning team.</div>
+  </section>
+
+  <!-- PACK -->
+  <section data-tab="pack">
+    <h2>🎒 Don't forget</h2>
+    <p class="progress" id="packProg"></p>
+    <div class="card"><ul class="chk" data-list="pack">
+      <li><label><input type="checkbox"><span>Car seats, nappies, baby food, formula, travel cot</span></label></li>
+      <li><label><input type="checkbox"><span>Snowsuits, boots, hats and spare gloves</span></label></li>
+      <li><label><input type="checkbox"><span>Buggy with snow cover, sledges</span></label></li>
+      <li><label><input type="checkbox"><span>Fever medicine, thermometer</span></label></li>
+      <li><label><input type="checkbox"><span>Winter tyres, ice scraper, washer fluid; check tarktee.ee</span></label></li>
+      <li><label><input type="checkbox"><span>Cooler bags, food boxes, paper plates, cups, foil, bin bags, tea, sugar, milk, spices</span></label></li>
+      <li><label><input type="checkbox"><span>Projector, HDMI cable, extension cord (Forhad)</span></label></li>
+      <li><label><input type="checkbox"><span>Game kit: 50 cups, 5 spoons + 5 balls, balloons, headphones, garland materials, pillow, 15 prizes</span></label></li>
+    </ul></div>
+    <h2>✅ To-dos</h2>
+    <p class="progress" id="todoProg"></p>
+    <div class="card"><ul class="chk" data-list="todo">
+      <li><label><input type="checkbox"><span>Airbnb: beds for 15, 3 cots, fridge space, parking for 4 cars</span></label></li>
+      <li><label><input type="checkbox"><span>Confirm check-out time (11:00 or 12:00)</span></label></li>
+      <li><label><input type="checkbox"><span>Decide who buys the breakfast basket (buy in Tallinn)</span></label></li>
+      <li><label><input type="checkbox"><span>Buy AHHAA tickets online</span></label></li>
+      <li><label><input type="checkbox"><span>Book Saturday lunch for 15 with 3 high chairs</span></label></li>
+      <li><label><input type="checkbox"><span>Check the weather on 22 Dec</span></label></li>
+    </ul></div>
+    <p class="hint">Ticks are saved on this phone only.</p>
+    <button class="reset" id="resetBtn">Clear my ticks</button>
+  </section>
+
+  <!-- INFO -->
+  <section data-tab="info">
+    <h2>📍 Places</h2>
+    <div class="card" id="places"></div>
+    <h2>🥙 Halal lunch (Sat)</h2>
+    <div class="card" id="halal"></div>
+    <h2>💶 Money</h2>
+    <div class="card">
+      Roughly <b>€60–80 per family</b> (AHHAA family ticket €45, fuel about €43 a car), plus the Airbnb and all food costs split four ways, and Saturday lunch (about €12–18 per adult).
+    </div>
+    <h2>⏰ Opening hours</h2>
+    <div class="card">
+      <b>AHHAA:</b> 25–26 Dec 10 AM–8 PM<br>
+      <b>Lõunakeskus:</b> 24 Dec 10–18 · 25 Dec 12–18 · 26 Dec 10–18<br>
+      <b>Airbnb:</b> check-in 2 PM
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-go="plan" class="on"><span class="ic">🗓️</span>Plan</button>
+  <button data-go="food"><span class="ic">🍛</span>Food</button>
+  <button data-go="games"><span class="ic">🎲</span>Games</button>
+  <button data-go="pack"><span class="ic">🎒</span>Pack</button>
+  <button data-go="info"><span class="ic">📍</span>Info</button>
+</nav>
+
+<script>
+(function(){
+  var store = {
+    get:function(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
+    set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  };
+  function $(s,r){return (r||document).querySelector(s);}
+  function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+
+  // Bottom tabs
+  function go(tab){
+    $$('section[data-tab]').forEach(function(s){s.classList.toggle('on',s.dataset.tab===tab);});
+    $$('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.go===tab);});
+    store.set('tab',tab); window.scrollTo(0,0);
+  }
+  $$('#nav button').forEach(function(b){b.onclick=function(){go(b.dataset.go);};});
+
+  // Day switcher
+  function day(d){
+    $$('#daySeg button').forEach(function(b){b.classList.toggle('on',b.dataset.day===d);});
+    $$('[data-day-panel]').forEach(function(p){p.hidden=p.dataset.dayPanel!==d;});
+    store.set('day',d);
+  }
+  $$('#daySeg button').forEach(function(b){b.onclick=function(){day(b.dataset.day);};});
+
+  // Plan A / B
+  function ab(v){
+    $$('#abSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.ab===v);});
+    $$('.opt').forEach(function(o){o.classList.toggle('on',o.dataset.opt===v);});
+    store.set('ab',v);
+  }
+  $$('#abSeg button').forEach(function(b){b.onclick=function(){ab(b.dataset.ab);};});
+
+  // Checklists (saved on this device only)
+  function bindList(name, progId){
+    var ul=$('[data-list="'+name+'"]'), boxes=$$('input',ul), saved=store.get('chk_'+name)||[];
+    function prog(){var n=boxes.filter(function(b){return b.checked;}).length;
+      $('#'+progId).textContent=n+' of '+boxes.length+' done';}
+    boxes.forEach(function(b,i){b.checked=!!saved[i];b.onchange=function(){
+      store.set('chk_'+name,boxes.map(function(x){return x.checked;}));prog();};});
+    prog();
+    return function(){boxes.forEach(function(b){b.checked=false;});store.set('chk_'+name,[]);prog();};
+  }
+  var r1=bindList('pack','packProg'), r2=bindList('todo','todoProg');
+  $('#resetBtn').onclick=function(){r1();r2();};
+
+  // Places with map links
+  function map(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);}
+  var places=[
+    ['Circle K Adavere','Tallinna mnt 8, Adavere · break stop','Circle K Adavere, Tallinna mnt 8, Adavere'],
+    ['AHHAA Science Centre','Sadama 1, Tartu','AHHAA Science Centre, Sadama 1, Tartu'],
+    ['Christmas market','Town Hall Square (Raekoja plats)','Raekoja plats, Tartu'],
+    ['Upside-down House','Roosi 86, Tartu','Tagurpidi Maja, Roosi 86, Tartu'],
+    ['Lõunakeskus mall','Ringtee 75, Tartu','Lõunakeskus, Ringtee 75, Tartu']
+  ];
+  var halal=[
+    ['Monk','Turu 2 (Tasku centre) · easiest for 15','Monk Tartu, Turu 2, Tartu'],
+    ['Tartu Flame','Küüni 7 · kebab, burgers, pizza','Tartu Flame, Küüni 7, Tartu'],
+    ['Has Kebab','Küüni 5b · big portions','Has Kebab, Küüni 5b, Tartu'],
+    ['MEZE Kvartal','Riia 2 · Middle Eastern, opens 10','MEZE Kvartal, Riia 2, Tartu']
+  ];
+  function render(id,list){
+    $('#'+id).innerHTML=list.map(function(p){
+      return '<div class="place"><div><b>'+p[0]+'</b><small>'+p[1]+'</small></div>'+
+        '<a class="btn" target="_blank" rel="noopener" href="'+map(p[2])+'">Map</a></div>';
+    }).join('');
+  }
+  render('places',places); render('halal',halal);
+
+  // Countdown + highlight "now" (Estonia time)
+  function tallinnNow(){
+    var s=new Date().toLocaleString('en-CA',{timeZone:'Europe/Tallinn',hour12:false,
+      year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    var m=s.match(/(\d{4})-(\d{2})-(\d{2}),?\s+(\d{2}):(\d{2})/);
+    return m?{date:m[1]+'-'+m[2]+'-'+m[3],mins:(+m[4]%24)*60+(+m[5])}:null;
+  }
+  function toMins(t){var p=t.split(':');return +p[0]*60+(+p[1]);}
+  function tick(){
+    var n=tallinnNow(), start=Date.UTC(2026,11,24,7,30), now=Date.now(), el=$('#countdown');
+    if(now<start){var d=Math.ceil((start-now)/864e5);el.textContent=d===1?'Tomorrow! 🎉':d+' days to go';}
+    else if(n && n.date<='2026-12-26'){el.textContent='We\u2019re on the trip! 🎄';}
+    else{el.textContent='Hope it was fun! 💚';}
+    $$('.tl li').forEach(function(li){li.classList.remove('now');});
+    if(!n) return;
+    var tl=$('.tl[data-date="'+n.date+'"]'); if(!tl) return;
+    $$('li',tl).forEach(function(li){
+      if(n.mins>=toMins(li.dataset.s) && n.mins<toMins(li.dataset.e)) li.classList.add('now');
+    });
+  }
+
+  // Restore state; on trip days, open today's tab
+  var t=tallinnNow(), auto={'2026-12-24':'thu','2026-12-25':'fri','2026-12-26':'sat'}[t&&t.date];
+  day(auto||store.get('day')||'thu');
+  ab(store.get('ab')||'A');
+  go(store.get('tab')||'plan');
+  tick(); setInterval(tick,60000);
+})();
+</script>
+</body>
+</html>
