@@ -10,14 +10,14 @@
     --bg:#f6f4ef; --card:#ffffff; --ink:#1d2320; --muted:#6b736f; --line:#e6e2da;
     --brand:#0f3d2e; --brand-ink:#ffffff; --accent:#c8102e; --soft:#eef5f1; --gold:#b8860b;
     --now:#fff6d6; --now-line:#e0b400;
-    --fA:#2f7d5b; --fB:#b0413e; --fC:#3a6ea5; --fD:#8a5a9e;
+    --fA:#2f7d5b; --fB:#b0413e; --fC:#3a6ea5; --fD:#8a5a9e; --fE:#c27a12;
   }
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#0f1412; --card:#18201c; --ink:#e9eeeb; --muted:#9aa5a0; --line:#2a332e;
       --brand:#1e5c46; --brand-ink:#ffffff; --accent:#ff5a6e; --soft:#1d2a24; --gold:#e0b44a;
       --now:#2e2a14; --now-line:#c9a227;
-      --fA:#5cc597; --fB:#ee7a76; --fC:#7fb0e6; --fD:#c39ad6;
+      --fA:#5cc597; --fB:#ee7a76; --fC:#7fb0e6; --fD:#c39ad6; --fE:#f0a845;
     }
   }
   *{box-sizing:border-box}
@@ -51,7 +51,7 @@
   .what small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
   .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;
     color:#fff;margin-left:4px;vertical-align:1px}
-  .A{background:var(--fA)} .B{background:var(--fB)} .C{background:var(--fC)} .D{background:var(--fD)}
+  .A{background:var(--fA)} .B{background:var(--fB)} .C{background:var(--fC)} .D{background:var(--fD)} .E{background:var(--fE)}
   .opt{display:none} .opt.on{display:inline}
   .hint{font-size:13px;color:var(--muted);margin:4px 2px 12px}
   .meal{display:flex;gap:10px;align-items:flex-start}
@@ -123,7 +123,7 @@
       </div>
       <p class="hint">We pick A or B on the morning, depending on weather and energy.</p>
       <div class="card"><ul class="tl" data-date="2026-12-25">
-        <li data-s="8:00" data-e="9:45"><div class="tm">8:00–9:45 AM</div><div class="what">Breakfast</div></li>
+        <li data-s="8:00" data-e="9:45"><div class="tm">8:00–9:45 AM</div><div class="what">Breakfast: noodles <span class="tag E">Asif &amp; Nipa</span></div></li>
         <li data-s="10:00" data-e="12:30"><div class="tm">10:00 AM–12:30 PM</div><div class="what"><span class="opt on" data-opt="A">🔬 AHHAA Science Centre<small>Opens 10:00. Baby area for 0–2s, feeding room</small></span><span class="opt" data-opt="B">✨ Christmas market on Town Hall Square<small>Carousels, play pavilion, ice rink</small></span></div></li>
         <li data-s="12:45" data-e="13:30"><div class="tm">12:45–1:30 PM</div><div class="what">Cooking <span class="tag C">Masud &amp; Shaila</span></div></li>
         <li data-s="13:30" data-e="14:30"><div class="tm">1:30–2:30 PM</div><div class="what">Lunch</div></li>
@@ -157,7 +157,8 @@
     <div class="card"><div class="meal"><i class="dot B"></i><div><b>Thu dinner · Momin &amp; Bushra</b><span>Beef tehari, butter chicken, salad</span></div></div></div>
     <div class="card"><div class="meal"><i class="dot C"></i><div><b>Fri lunch · Masud &amp; Shaila</b><span>Khichuri, beef bhuna, egg curry, begun bhaja</span></div></div></div>
     <div class="card"><div class="meal"><i class="dot D"></i><div><b>Fri dinner · Rony &amp; Juthi</b><span>Rice, mild chicken curry, veg, dal, fish fry, shemai</span></div></div></div>
-    <div class="card"><div class="meal"><i class="dot" style="background:var(--gold)"></i><div><b>Fri &amp; Sat breakfast · Shared basket</b><span>Bread or tortillas, eggs, butter, jam, bananas, tea, coffee</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot E"></i><div><b>Fri breakfast · Asif &amp; Nipa</b><span>Noodles</span></div></div></div>
+    <div class="card"><div class="meal"><i class="dot" style="background:var(--gold)"></i><div><b>Sat breakfast · Shared basket</b><span>Bread or tortillas, eggs, butter, jam, bananas, tea, coffee</span></div></div></div>
     <div class="card"><div class="meal"><i class="dot" style="background:var(--muted)"></i><div><b>Sat lunch · Halal restaurant</b><span>See the Info tab for places</span></div></div></div>
     <div class="note">💰 <b>All food costs</b> (every meal, not just breakfast) are split equally between the 5 families, no matter who cooks.</div>
     <div class="note">🧊 Cook at home the day before, bring it chilled in cooler bags. Part of Friday's cooking happens at the Airbnb. About 12 adult portions per meal (we're 18 now); keep one dish mild for kids. Each family brings its own baby food.</div>
