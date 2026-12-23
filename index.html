@@ -99,6 +99,9 @@
   .mic-field select,.mic-off{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);
     border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
   .mic-off{font-weight:700}
+  .mic-check{display:flex;gap:12px;align-items:flex-start;margin-top:12px;cursor:pointer}
+  .mic-check input{width:20px;height:20px;margin-top:2px;accent-color:var(--brand);flex:0 0 20px}
+  .mic-check small{display:block;color:var(--muted);font-size:13px;font-weight:400}
   .mic-entry{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 </style>
 </head>
@@ -218,6 +221,7 @@
       <div class="card">
         <label class="mic-field">Volume: <span id="mic-voltxt">100%</span>
           <input id="mic-vol" type="range" min="0" max="400" value="100"></label>
+        <label class="mic-check"><input id="mic-aec" type="checkbox" checked><span><b>Echo reduction</b><small>Stops the speaker sound coming back into the mic. Turn off only if the sound gets muffled.</small></span></label>
         <label class="mic-field" style="margin-top:10px">Microphone
           <select id="mic-select"><option value="">Default</option></select></label>
       </div>
@@ -391,7 +395,8 @@
 // Party mic: phone mic -> Bluetooth speaker, low latency
 (function(){
   var el=function(id){return document.getElementById(id);};
-  var ctx, stream, src, gain, meter, buf, lock;
+  var ctx, stream, src, gain, gate, meter, buf, inMeter, inBuf, freq, notches=[], lock;
+  var gateOpen=false, lastVoice=0, howlBin=-1, howlCount=0, nextNotch=0, notched=[];
   var mode='hold', live=false, busy=false, loudSince=0;
   var say=function(t){el('mic-msg').textContent=t;};
 
@@ -410,14 +415,23 @@
   }
   function buildGraph(){
     ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
-    var hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=120;
+    // Voice band only: low rumble and shrill highs are where howling starts
+    var hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=150;
+    var lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=6500;
+    // Three notch filters, tuned on the fly to any frequency that starts to howl
+    notches=[0,1,2].map(function(){var n=ctx.createBiquadFilter();n.type='peaking';n.Q.value=12;n.gain.value=0;n.frequency.value=1000;return n;});
     gain=ctx.createGain(); gain.gain.value=0;
+    // Noise gate: closes when nobody is speaking, so the speaker-to-mic loop dies out
+    gate=ctx.createGain(); gate.gain.value=0; gateOpen=false;
     var clip=ctx.createWaveShaper(), curve=new Float32Array(2049);
     for(var i=0;i<2049;i++) curve[i]=Math.tanh(i/1024-1);
     clip.curve=curve;
-    meter=ctx.createAnalyser(); meter.fftSize=1024; buf=new Float32Array(1024);
-    hp.connect(gain).connect(clip).connect(ctx.destination);
+    meter=ctx.createAnalyser(); meter.fftSize=2048; buf=new Float32Array(2048); freq=new Float32Array(1024);
+    inMeter=ctx.createAnalyser(); inMeter.fftSize=1024; inBuf=new Float32Array(1024);
+    hp.connect(lp).connect(notches[0]).connect(notches[1]).connect(notches[2]).connect(gain).connect(gate).connect(clip).connect(ctx.destination);
     clip.connect(meter);
+    lp.connect(inMeter);
+    howlBin=-1; howlCount=0; nextNotch=0; notched=[];
     return hp;
   }
   async function start(){
@@ -427,14 +441,15 @@
     try{
       stop();
       var input=buildGraph(), resumed=ctx.resume(), id=el('mic-select').value;
-      var audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1,latency:{ideal:0}};
+      var aec=el('mic-aec').checked;
+      var audio={echoCancellation:aec,noiseSuppression:aec,autoGainControl:false,channelCount:1,latency:{ideal:0}};
       if(id) audio.deviceId={exact:id};
       stream=await navigator.mediaDevices.getUserMedia({audio:audio});
       await resumed;
       src=ctx.createMediaStreamSource(stream); src.connect(input);
       stream.getAudioTracks()[0].onended=function(){stop();say('The mic stopped. Turn it on again.');};
       await listMics(); keepAwake();
-      say('Stay away from the speaker and hold the phone close to your mouth.');
+      say(aec?'Echo reduction is on. Hold the phone close to your mouth.':'Stay away from the speaker and hold the phone close to your mouth.');
       setLive(mode==='open');
       requestAnimationFrame(tick);
     }catch(e){
@@ -446,7 +461,7 @@
     if(stream) stream.getTracks().forEach(function(t){t.onended=null;t.stop();});
     if(ctx) ctx.close().catch(function(){});
     if(lock) lock.release().catch(function(){});
-    ctx=stream=src=gain=meter=lock=null; live=false; loudSince=0;
+    ctx=stream=src=gain=gate=meter=inMeter=lock=null; notches=[]; live=false; loudSince=0; gateOpen=false;
     el('mic-bar').style.transform='scaleX(0)'; el('mic-lat').textContent='';
     render();
   }
@@ -469,6 +484,34 @@
       if(now-loudSince>600){setVol(Math.round(el('mic-vol').value*0.6));
         say('Feedback detected, so the volume was lowered. Move away from the speaker.'); loudSince=0;}
     }else loudSince=0;
+    // Noise gate on the input level
+    inMeter.getFloatTimeDomainData(inBuf);
+    var si=0; for(var j=0;j<inBuf.length;j++) si+=inBuf[j]*inBuf[j];
+    var inRms=Math.sqrt(si/inBuf.length);
+    if(inRms>0.02) lastVoice=now;
+    var wantOpen=live&&(now-lastVoice<350);
+    if(wantOpen!==gateOpen){gateOpen=wantOpen;
+      gate.gain.setTargetAtTime(wantOpen?1:0,ctx.currentTime,wantOpen?0.004:0.06);}
+    // Howl detection: one frequency far louder than the rest, for a third of a second
+    if(live&&gateOpen){
+      meter.getFloatFrequencyData(freq);
+      var binHz=ctx.sampleRate/meter.fftSize, lo=Math.round(250/binHz), hi=Math.min(freq.length-1,Math.round(6500/binHz));
+      var max=-Infinity, at=-1, sum=0, n=0;
+      for(var k=lo;k<=hi;k++){var v=freq[k]; if(v>max){max=v;at=k;} if(isFinite(v)){sum+=v;n++;}}
+      var avg=n?sum/n:-100;
+      if(max>-45&&max-avg>32){
+        if(howlBin>=0&&Math.abs(at-howlBin)<=2) howlCount++; else {howlBin=at;howlCount=1;}
+        if(howlCount>20){
+          var f=Math.round(at*binHz);
+          if(!notched.some(function(x){return Math.abs(x-f)<binHz*3;})){
+            var nf=notches[nextNotch]; nf.frequency.setValueAtTime(f,ctx.currentTime); nf.gain.setValueAtTime(-24,ctx.currentTime);
+            notched[nextNotch]=f; nextNotch=(nextNotch+1)%notches.length;
+            say('Howling at ~'+f+' Hz was filtered out.');
+          }
+          howlCount=0; howlBin=-1;
+        }
+      } else {howlCount=0; howlBin=-1;}
+    }
     var ms=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
     el('mic-lat').textContent=ms?'Browser output delay: ~'+ms+' ms (Bluetooth may add more)':'';
     requestAnimationFrame(tick);
@@ -487,6 +530,7 @@
   el('mic-open').onclick=function(){mode='open';setLive(true);};
   el('mic-vol').oninput=function(e){setVol(+e.target.value);};
   el('mic-select').onchange=function(){if(stream) start();};
+  el('mic-aec').onchange=function(){if(stream) start();};
   el('mic-off').onclick=function(){stop();say('Mic is off.');};
   if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
     navigator.mediaDevices.addEventListener('devicechange',function(){if(stream) listMics();});
