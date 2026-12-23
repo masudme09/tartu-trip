@@ -84,6 +84,22 @@
   .progress{font-size:13px;color:var(--muted);margin:-4px 0 8px}
   .reset{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;
     font-size:13px;padding:6px 12px;border-radius:999px;margin-top:6px}
+  /* Party mic */
+  .mic-wrap{display:flex;flex-direction:column;gap:14px}
+  #mic-talk{align-self:center;width:200px;height:200px;border-radius:50%;font:inherit;font-size:22px;
+    font-weight:700;background:var(--card);color:var(--ink);border:4px solid var(--brand);margin:6px 0;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #mic-talk.live{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mic-meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+  #mic-bar{height:100%;width:100%;background:var(--fA);transform:scaleX(0);transform-origin:left}
+  #mic-msg{min-height:44px;margin:0;text-align:center;font-size:14px}
+  #mic-lat{margin:0;text-align:center;font-size:13px;color:var(--muted)}
+  .mic-field{display:grid;gap:6px;font-size:14px;font-weight:600}
+  .mic-field input[type=range]{width:100%;height:32px;accent-color:var(--brand)}
+  .mic-field select,.mic-off{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+  .mic-off{font-weight:700}
+  .mic-entry{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -184,8 +200,30 @@
       <li>Pass the pillow <small>— holder does a funny task</small></li>
       <li>Memory game <small>— 15 words, 30 seconds</small></li>
     </ol></div>
-    <div class="card"><div class="place"><div><b>🎤 Party mic</b><small>Use your phone as a mic through the Bluetooth speaker</small></div><a class="btn" href="mic.html">Open</a></div></div>
+    <button class="card mic-entry" data-go="mic"><div class="place"><div><b>🎤 Party mic</b><small>Use your phone as a mic through the Bluetooth speaker</small></div><span class="btn">Open</span></div></button>
     <div class="note">🎁 Prizes: 8 for kids (e.g. matching T-shirts), 2 for the winning couple, 5 for the winning team.</div>
+  </section>
+
+  <!-- MIC -->
+  <section data-tab="mic">
+    <h2>🎤 Party mic</h2>
+    <div class="mic-wrap">
+      <div class="seg" id="mic-modes">
+        <button id="mic-hold" class="on" aria-pressed="true">Hold to talk</button>
+        <button id="mic-open" aria-pressed="false">Always on</button>
+      </div>
+      <button id="mic-talk">Turn on mic</button>
+      <div class="mic-meter" aria-hidden="true"><div id="mic-bar"></div></div>
+      <p id="mic-msg" role="status">Connect your Bluetooth speaker first.</p>
+      <div class="card">
+        <label class="mic-field">Volume: <span id="mic-voltxt">100%</span>
+          <input id="mic-vol" type="range" min="0" max="400" value="100"></label>
+        <label class="mic-field" style="margin-top:10px">Microphone
+          <select id="mic-select"><option value="">Default</option></select></label>
+      </div>
+      <button id="mic-off" class="mic-off" hidden>Turn off mic</button>
+      <p id="mic-lat"></p>
+    </div>
   </section>
 
   <!-- PACK -->
@@ -240,6 +278,7 @@
   <button data-go="plan" class="on"><span class="ic">🗓️</span>Plan</button>
   <button data-go="food"><span class="ic">🍛</span>Food</button>
   <button data-go="games"><span class="ic">🎲</span>Games</button>
+  <button data-go="mic"><span class="ic">🎤</span>Mic</button>
   <button data-go="pack"><span class="ic">🎒</span>Pack</button>
   <button data-go="info"><span class="ic">📍</span>Info</button>
 </nav>
@@ -254,12 +293,19 @@
   function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
 
   // Bottom tabs
+  var TABS=['plan','food','games','mic','pack','info'];
   function go(tab){
+    if(TABS.indexOf(tab)<0) tab='plan';
     $$('section[data-tab]').forEach(function(s){s.classList.toggle('on',s.dataset.tab===tab);});
     $$('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.go===tab);});
     store.set('tab',tab); window.scrollTo(0,0);
+    if(location.hash!=='#'+tab){try{history.replaceState(null,'','#'+tab);}catch(e){}}
+    document.dispatchEvent(new CustomEvent('tabchange',{detail:tab}));
   }
-  $$('#nav button').forEach(function(b){b.onclick=function(){go(b.dataset.go);};});
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('[data-go]'); if(t){e.preventDefault();go(t.dataset.go);}
+  });
+  window.addEventListener('hashchange',function(){go(location.hash.slice(1));});
 
   // Day switcher
   function day(d){
@@ -338,8 +384,118 @@
   var t=tallinnNow(), auto={'2026-12-24':'thu','2026-12-25':'fri','2026-12-26':'sat'}[t&&t.date];
   day(auto||store.get('day')||'thu');
   ab(store.get('ab')||'A');
-  go(store.get('tab')||'plan');
+  go(location.hash.slice(1)||store.get('tab')||'plan');
   tick(); setInterval(tick,60000);
+})();
+
+// Party mic: phone mic -> Bluetooth speaker, low latency
+(function(){
+  var el=function(id){return document.getElementById(id);};
+  var ctx, stream, src, gain, meter, buf, lock;
+  var mode='hold', live=false, busy=false, loudSince=0;
+  var say=function(t){el('mic-msg').textContent=t;};
+
+  function setLive(on){
+    live=on && !!stream;
+    if(gain){var t=ctx.currentTime;gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(live?el('mic-vol').value/100:0,t,0.005);}
+    render();
+  }
+  function render(){
+    el('mic-talk').classList.toggle('live',live);
+    el('mic-talk').textContent=!stream?'Turn on mic':live?'LIVE':mode==='hold'?'Hold to talk':'Muted. Tap to talk';
+    el('mic-off').hidden=!stream;
+    el('mic-hold').classList.toggle('on',mode==='hold'); el('mic-hold').setAttribute('aria-pressed',mode==='hold');
+    el('mic-open').classList.toggle('on',mode==='open'); el('mic-open').setAttribute('aria-pressed',mode==='open');
+  }
+  function buildGraph(){
+    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
+    var hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=120;
+    gain=ctx.createGain(); gain.gain.value=0;
+    var clip=ctx.createWaveShaper(), curve=new Float32Array(2049);
+    for(var i=0;i<2049;i++) curve[i]=Math.tanh(i/1024-1);
+    clip.curve=curve;
+    meter=ctx.createAnalyser(); meter.fftSize=1024; buf=new Float32Array(1024);
+    hp.connect(gain).connect(clip).connect(ctx.destination);
+    clip.connect(meter);
+    return hp;
+  }
+  async function start(){
+    if(busy) return;
+    if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)) return say('No microphone available. Open the https link in Chrome or Safari.');
+    busy=true;
+    try{
+      stop();
+      var input=buildGraph(), resumed=ctx.resume(), id=el('mic-select').value;
+      var audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1,latency:{ideal:0}};
+      if(id) audio.deviceId={exact:id};
+      stream=await navigator.mediaDevices.getUserMedia({audio:audio});
+      await resumed;
+      src=ctx.createMediaStreamSource(stream); src.connect(input);
+      stream.getAudioTracks()[0].onended=function(){stop();say('The mic stopped. Turn it on again.');};
+      await listMics(); keepAwake();
+      say('Stay away from the speaker and hold the phone close to your mouth.');
+      setLive(mode==='open');
+      requestAnimationFrame(tick);
+    }catch(e){
+      stop();
+      say(e.name==='NotAllowedError'?'Allow the microphone in your browser settings.':'Could not start the mic: '+e.message);
+    }finally{busy=false;}
+  }
+  function stop(){
+    if(stream) stream.getTracks().forEach(function(t){t.onended=null;t.stop();});
+    if(ctx) ctx.close().catch(function(){});
+    if(lock) lock.release().catch(function(){});
+    ctx=stream=src=gain=meter=lock=null; live=false; loudSince=0;
+    el('mic-bar').style.transform='scaleX(0)'; el('mic-lat').textContent='';
+    render();
+  }
+  async function listMics(){
+    var cur=el('mic-select').value||(stream&&stream.getAudioTracks()[0].getSettings().deviceId)||'';
+    var list=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='audioinput';});
+    if(!list.length||!list[0].deviceId) return;
+    el('mic-select').replaceChildren.apply(el('mic-select'),list.map(function(d,i){return new Option(d.label||'Mic '+(i+1),d.deviceId);}));
+    if(list.some(function(d){return d.deviceId===cur;})) el('mic-select').value=cur;
+  }
+  async function keepAwake(){try{lock=navigator.wakeLock?await navigator.wakeLock.request('screen'):null;}catch(e){}}
+  function tick(now){
+    if(!meter) return;
+    meter.getFloatTimeDomainData(buf);
+    var s=0; for(var i=0;i<buf.length;i++) s+=buf[i]*buf[i];
+    var rms=Math.sqrt(s/buf.length);
+    el('mic-bar').style.transform='scaleX('+Math.min(1,rms*2.5)+')';
+    if(live&&rms>0.45){
+      loudSince=loudSince||now;
+      if(now-loudSince>600){setVol(Math.round(el('mic-vol').value*0.6));
+        say('Feedback detected, so the volume was lowered. Move away from the speaker.'); loudSince=0;}
+    }else loudSince=0;
+    var ms=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000);
+    el('mic-lat').textContent=ms?'Browser output delay: ~'+ms+' ms (Bluetooth may add more)':'';
+    requestAnimationFrame(tick);
+  }
+  function setVol(v){el('mic-vol').value=v; el('mic-voltxt').textContent=v+'%'; if(live) setLive(true);}
+
+  var talk=el('mic-talk');
+  talk.onclick=function(){if(!stream) start(); else if(mode==='open') setLive(!live);};
+  talk.onpointerdown=function(e){if(stream&&mode==='hold'){talk.setPointerCapture(e.pointerId);setLive(true);}};
+  talk.onpointerup=talk.onpointercancel=function(){if(mode==='hold'&&stream) setLive(false);};
+  talk.onkeydown=function(e){if(e.key===' '&&stream&&mode==='hold'){e.preventDefault();if(!e.repeat) setLive(true);}};
+  talk.onkeyup=function(e){if(e.key===' '&&stream&&mode==='hold'){e.preventDefault();setLive(false);}};
+  talk.onblur=function(){if(mode==='hold'&&live) setLive(false);};
+  talk.oncontextmenu=function(e){e.preventDefault();};
+  el('mic-hold').onclick=function(){mode='hold';setLive(false);};
+  el('mic-open').onclick=function(){mode='open';setLive(true);};
+  el('mic-vol').oninput=function(e){setVol(+e.target.value);};
+  el('mic-select').onchange=function(){if(stream) start();};
+  el('mic-off').onclick=function(){stop();say('Mic is off.');};
+  if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
+    navigator.mediaDevices.addEventListener('devicechange',function(){if(stream) listMics();});
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible'&&stream){ctx.resume();keepAwake();}
+  });
+  // Leaving the mic screen: never leave a held mic open
+  document.addEventListener('tabchange',function(e){if(e.detail!=='mic'&&mode==='hold'&&live) setLive(false);});
+  render();
 })();
 </script>
 </body>
