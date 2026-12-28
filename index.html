@@ -221,10 +221,11 @@
       <div class="card">
         <label class="mic-field">Volume: <span id="mic-voltxt">100%</span>
           <input id="mic-vol" type="range" min="0" max="400" value="100"></label>
-        <label class="mic-check"><input id="mic-aec" type="checkbox" checked><span><b>Echo reduction</b><small>Stops the speaker sound coming back into the mic. Turn off only if the sound gets muffled.</small></span></label>
-        <label class="mic-field" style="margin-top:10px">Microphone
+        <label class="mic-check"><input id="mic-aec" type="checkbox" autocomplete="off"><span><b>Echo reduction</b><small>Keep off for Bluetooth: it can put the phone in call mode and move the sound to the phone's own speaker.</small></span></label>
+        <label class="mic-field" id="mic-pick" style="margin-top:10px">Microphone
           <select id="mic-select"><option value="">Default</option></select></label>
       </div>
+      <button id="mic-fix" class="mic-off" hidden>Sound on the phone? Reconnect</button>
       <button id="mic-off" class="mic-off" hidden>Turn off mic</button>
       <p id="mic-lat"></p>
     </div>
@@ -397,6 +398,9 @@
   var el=function(id){return document.getElementById(id);};
   var ctx, stream, src, gain, gate, meter, buf, inMeter, inBuf, freq, notches=[], lock;
   var gateOpen=false, lastVoice=0, howlBin=-1, howlCount=0, nextNotch=0, notched=[];
+  // On Android each listed "microphone" is really a sound route: opening
+  // "Speakerphone" or "Headset earpiece" pulls the output off Bluetooth.
+  var ANDROID=/Android/i.test(navigator.userAgent);
   var mode='hold', live=false, busy=false, loudSince=0;
   var say=function(t){el('mic-msg').textContent=t;};
 
@@ -409,7 +413,7 @@
   function render(){
     el('mic-talk').classList.toggle('live',live);
     el('mic-talk').textContent=!stream?'Turn on mic':live?'LIVE':mode==='hold'?'Hold to talk':'Muted. Tap to talk';
-    el('mic-off').hidden=!stream;
+    el('mic-off').hidden=el('mic-fix').hidden=!stream;
     el('mic-hold').classList.toggle('on',mode==='hold'); el('mic-hold').setAttribute('aria-pressed',mode==='hold');
     el('mic-open').classList.toggle('on',mode==='open'); el('mic-open').setAttribute('aria-pressed',mode==='open');
   }
@@ -434,22 +438,29 @@
     howlBin=-1; howlCount=0; nextNotch=0; notched=[];
     return hp;
   }
+  function session(type){try{if(navigator.audioSession) navigator.audioSession.type=type;}catch(e){}}
   async function start(){
     if(busy) return;
     if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)) return say('No microphone available. Open the https link in Chrome or Safari.');
     busy=true;
     try{
       stop();
-      var input=buildGraph(), resumed=ctx.resume(), id=el('mic-select').value;
+      var id=ANDROID?'':el('mic-select').value;
+      // iOS: resetting the session around capture works around WebKit bug 282939
+      session('auto');
       var aec=el('mic-aec').checked;
       var audio={echoCancellation:aec,noiseSuppression:aec,autoGainControl:false,channelCount:1,latency:{ideal:0}};
       if(id) audio.deviceId={exact:id};
       stream=await navigator.mediaDevices.getUserMedia({audio:audio});
-      await resumed;
+      session('play-and-record');
+      // Open the output only after the mic, once the phone has settled its route
+      await new Promise(function(r){setTimeout(r,300);});
+      var input=buildGraph();
+      await Promise.race([ctx.resume(),new Promise(function(r){setTimeout(r,1500);})]);
       src=ctx.createMediaStreamSource(stream); src.connect(input);
       stream.getAudioTracks()[0].onended=function(){stop();say('The mic stopped. Turn it on again.');};
       await listMics(); keepAwake();
-      say(aec?'Echo reduction is on. Hold the phone close to your mouth.':'Stay away from the speaker and hold the phone close to your mouth.');
+      say(aec?'Echo reduction is on. If the sound comes from the phone, turn it off.':'Stay away from the speaker and hold the phone close to your mouth.');
       setLive(mode==='open');
       requestAnimationFrame(tick);
     }catch(e){
@@ -466,6 +477,7 @@
     render();
   }
   async function listMics(){
+    if(ANDROID) return;
     var cur=el('mic-select').value||(stream&&stream.getAudioTracks()[0].getSettings().deviceId)||'';
     var list=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='audioinput';});
     if(!list.length||!list[0].deviceId) return;
@@ -531,6 +543,8 @@
   el('mic-vol').oninput=function(e){setVol(+e.target.value);};
   el('mic-select').onchange=function(){if(stream) start();};
   el('mic-aec').onchange=function(){if(stream) start();};
+  el('mic-fix').onclick=start;
+  if(ANDROID) el('mic-pick').style.display='none';
   el('mic-off').onclick=function(){stop();say('Mic is off.');};
   if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
     navigator.mediaDevices.addEventListener('devicechange',function(){if(stream) listMics();});
